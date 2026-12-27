@@ -261,7 +261,7 @@ with st.sidebar:
 
 # Fetch live backend state
 try:
-    resp = requests.get(f"{API_BASE}/dashboard", headers=API_HEADERS, timeout=2.0)
+    resp = requests.get(f"{API_BASE}/dashboard", headers=API_HEADERS, timeout=(5.0, 60.0))
     resp.raise_for_status()
     payload = resp.json()
 except requests.exceptions.JSONDecodeError as e:
