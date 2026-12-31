@@ -162,8 +162,18 @@ def post_control(payload):
             timeout=1.5
         )
         response.raise_for_status()
+        return True
+    except requests.HTTPError as e:
+        try:
+            error_body = e.response.json()
+            detail = error_body.get("error", str(e)) if isinstance(error_body, dict) else str(e)
+        except ValueError:
+            detail = str(e)
+        st.error(f"Control request failed: {detail}")
+        return False
     except requests.RequestException as e:
         st.error(f"Control request failed. Check the backend connection and API key. Details: {e}")
+        return False
 
 def make_gauge_card(title, value, unit, min_val, max_val, warn_thresh, status_text, status_color, spark_series):
     fig = go.Figure(go.Indicator(
@@ -244,12 +254,12 @@ with st.sidebar:
     col_b1, col_b2 = st.columns(2)
     with col_b1:
         if st.button("⚡ PWM Probe", use_container_width=True):
-            post_control({"trigger_pwm_probe": True})
-            st.toast("Sent PWM 70%->100% speed-step test command to ESP32!")
+            if post_control({"trigger_pwm_probe": True}):
+                st.toast("Sent PWM 70%->100% speed-step test command to ESP32!")
     with col_b2:
         if st.button("💾 Save Data", use_container_width=True):
-            post_control({"save_verified_window": True})
-            st.toast("Appended calibrated window to master_training_dataset.csv!")
+            if post_control({"save_verified_window": True}):
+                st.toast("Appended calibrated window to master_training_dataset.csv!")
 
     st.markdown("---")
     st.markdown("**Quick-toggle Trend Signals**")

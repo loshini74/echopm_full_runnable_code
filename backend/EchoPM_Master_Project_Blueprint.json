@@ -1,0 +1,523 @@
+{
+  "project": {
+    "name": "EchoPM",
+    "full_name": "Active Machine Diagnosis and Utility Intelligence Platform",
+    "problem_statement": "PS 03 - Predictive Maintenance and Utility Dashboard for Industrial Equipment",
+    "sdgs": [
+      {"id": 8, "name": "Decent Work and Economic Growth"},
+      {"id": 9, "name": "Industry, Innovation and Infrastructure"},
+      {"id": 12, "name": "Responsible Consumption and Production"}
+    ],
+    "vision": "One modular platform for multiple industrial assets, using equipment-specific sensors and diagnostic profiles with one unified condition-and-utility dashboard.",
+    "scope": "Multi-equipment industrial platform for motors, pumps, compressors and other compatible machinery. The first laboratory proof of concept is a 12 V DC water pump in a closed-loop setup. The pump is a validation vehicle, not the limit of the product.",
+    "problem": [
+      "Unexpected equipment failures cause downtime, production losses, repair costs and safety concerns.",
+      "Fixed maintenance schedules do not always reflect actual equipment condition.",
+      "Basic threshold monitoring can miss subtle or interacting abnormal behaviours.",
+      "Equipment condition and electricity, water and compressed-air usage are often monitored separately.",
+      "Operators need explainable alerts and actionable maintenance priorities."
+    ],
+    "objectives": [
+      "Acquire machine-condition and utility data.",
+      "Establish healthy baselines for each equipment type and operating condition.",
+      "Detect abnormal behaviour and track degradation indicators.",
+      "Perform active response-based diagnostic tests where safe control interfaces are available.",
+      "Correlate machine condition with energy and resource consumption.",
+      "Provide explainable alerts, maintenance suggestions and historical reports.",
+      "Validate detection performance, false alarms and response time using measured or recorded data."
+    ]
+  },
+  "scope_split": {
+    "committed_poc_jan_to_mar_2027": [
+      "One 12V DC water pump in a closed loop",
+      "Five core sensors: vibration (ADXL345), motor current and power (INA226), temperature (DS18B20), water flow (YF-S201), outlet pressure (one transducer)",
+      "ESP32 node sending data over Wi-Fi to a laptop",
+      "Healthy baseline, threshold and Isolation Forest detection, 0 to 100 health score",
+      "Five-page Streamlit dashboard",
+      "Five controlled faults",
+      "Evaluation: detection rate, false-alarm rate and response time"
+    ],
+    "planned_extensions_roadmap": [
+      "Motor and compressor profiles",
+      "Compressed-air monitoring",
+      "RS485/Modbus and MQTT",
+      "Full eight-table database",
+      "Maintenance workflow beyond acknowledge",
+      "Remaining-useful-life estimation"
+    ],
+    "note": "Roadmap items do not appear in the PoC bill of materials or budget."
+  },
+  "solution_architecture": {
+    "system_flow": [
+      "Industrial asset and utility measurement",
+      "Sensors and signal-conditioning interfaces",
+      "ESP32-S3 edge acquisition node",
+      "Wi-Fi data transfer to local laptop",
+      "Python backend for validation, storage and processing",
+      "Feature extraction and equipment-specific baseline",
+      "Anomaly detection and fault analysis",
+      "Utility analytics",
+      "Dashboard, alerts, reports and maintenance workflow"
+    ],
+    "core_innovation": {
+      "name": "Active machine diagnosis using response fingerprints",
+      "description": "Where a compatible controller and safe operating envelope are available, apply a small bounded operating change, such as a speed step, and measure the machine response. Compare the response with a healthy reference collected under comparable conditions.",
+      "value": [
+        "Goes beyond passive threshold monitoring.",
+        "Uses response behaviour as additional diagnostic evidence.",
+        "Combines condition monitoring with utility efficiency.",
+        "Produces explainable probable-fault assessments rather than only generic alarms."
+      ],
+      "constraints": [
+        "Automatic speed-step testing requires a compatible motor driver or industrial drive and a safe control interface.",
+        "An opto-isolated interface alone does not provide speed control.",
+        "If automatic control is unavailable, use manually controlled operating points and label the workflow accordingly.",
+        "Do not claim guaranteed root-cause identification; validate each fault class experimentally."
+      ]
+    }
+  },
+  "equipment_profiles": [
+    {
+      "asset_type": "Industrial electric motors",
+      "status": "Target platform profile",
+      "measurements": ["Three-axis vibration", "Surface temperature", "RPM", "Voltage", "Current", "Power", "Energy", "Optional acoustic signature"],
+      "possible_abnormalities": ["Abnormal vibration", "Temperature rise", "Speed instability", "Abnormal electrical loading", "Mounting or alignment-related vibration patterns"],
+      "notes": "Fault signatures depend on motor type, load, mounting and sensor placement. Specific fault classification requires validation."
+    },
+    {
+      "asset_type": "Industrial pumps",
+      "status": "Initial PoC and target platform profile",
+      "measurements": ["Vibration", "Temperature", "RPM", "Electrical input power", "Inlet pressure", "Outlet pressure", "Flow rate", "Optional acoustic signature"],
+      "initial_test_conditions": ["Healthy operation", "Blocked or restricted outlet", "Air ingress or trapped air", "Dry running only if brief and safe", "Loose mounting"],
+      "notes": "Initial PoC uses a 12 V DC water pump in a closed-loop setup. This does not make EchoPM a pump-only product."
+    },
+    {
+      "asset_type": "Industrial compressors",
+      "status": "Target platform profile / later physical validation",
+      "measurements": ["Vibration", "Temperature", "Electrical input power and energy", "Pressure", "Compressed-air flow or consumption", "Optional acoustic signature"],
+      "possible_abnormalities": ["Abnormal vibration", "Temperature rise", "Pressure instability", "Unusual energy consumption", "Air leakage or unusual consumption patterns where suitable measurements exist"],
+      "notes": "Compressed-air monitoring needs an air-rated flow or consumption meter or validated recorded data. A water-flow sensor cannot measure compressed air."
+    },
+    {
+      "asset_type": "Other compatible industrial equipment",
+      "status": "Extensible platform",
+      "measurements": ["Equipment-specific vibration", "Temperature", "Speed or operating state", "Electrical measurements", "Process-specific pressure, flow or other variables"],
+      "notes": "Each new asset requires its own sensor profile, operating context, healthy baseline and validation dataset."
+    }
+  ],
+  "hardware": {
+    "design_notes": [
+      "All prices are indicative and must be checked with suppliers before purchase.",
+      "For the 12 V DC pump PoC, INA226 is the relevant proposed DC measurement path. PZEM-004T is an optional AC meter for compatible AC equipment or supply measurements.",
+      "The full indicative list includes both AC and DC measurement options. The PZEM can be omitted from a lean DC-only PoC.",
+      "Select pressure transducers only after confirming pressure range, output type, supply voltage and fluid compatibility.",
+      "Use signal conditioning and suitable ADC interfaces. Never connect mains voltage to ESP32 pins."
+    ],
+    "controller": [
+      {"item": "ESP32-S3 development board", "qty": 1, "estimated_cost_inr": [500, 650], "purpose": "Main edge controller for sensor acquisition, basic preprocessing, timestamps and Wi-Fi communication."}
+    ],
+    "condition_sensors": [
+      {"item": "ADXL345 three-axis accelerometer module", "qty": 1, "estimated_cost_inr": [180, 280], "purpose": "Vibration measurements for RMS, variance and frequency-domain features."},
+      {"item": "INMP441 digital MEMS microphone", "qty": 1, "estimated_cost_inr": [150, 250], "purpose": "Acoustic signal capture for abnormal sound-pattern analysis; requires noise-aware placement and processing."},
+      {"item": "A3144 Hall-effect RPM sensor", "qty": 1, "estimated_cost_inr": [20, 50], "purpose": "Rotational speed measurement using a safely mounted magnetic target."},
+      {"item": "DS18B20 temperature probe", "qty": 1, "estimated_cost_inr": [60, 120], "purpose": "Accessible motor or pump surface temperature; not internal winding or bearing temperature."}
+    ],
+    "utility_and_process_sensors": [
+      {"item": "INA226 DC voltage/current/power monitor", "qty": 1, "estimated_cost_inr": [120, 250], "purpose": "Suitable low-voltage DC branch measurement for the 12 V pump, subject to current/shunt sizing."},
+      {"item": "PZEM-004T AC energy meter", "qty": 1, "estimated_cost_inr": [700, 1100], "purpose": "Optional measurement of compatible AC equipment or supply; not for the 12 V DC pump branch.", "status": "Remove from PoC bill of materials"},
+      {"item": "YF-S201 water flow sensor", "qty": 1, "estimated_cost_inr": [220, 300], "purpose": "Water flow and accumulated volume for the pump PoC; verify flow range, pressure rating and calibration."},
+      {"item": "Pressure transducers", "qty": 2, "estimated_total_cost_inr": [1800, 2400], "estimated_unit_cost_inr": [900, 1200], "purpose": "Inlet and outlet pressure measurement to derive pressure difference and analyse hydraulic response.", "status": "Start with one outlet transducer; confirm range before budgeting for two"}
+    ],
+    "interfaces_and_support": [
+      {"item": "ADS1115 external ADC module", "qty": 1, "estimated_cost_inr": [120, 200], "purpose": "Additional analog input capability for compatible sensors.", "status": "Remove from PoC bill of materials"},
+      {"item": "MAX3485 RS485 transceiver", "qty": 1, "estimated_cost_inr": [80, 150], "purpose": "RS485 physical interface for compatible Modbus RTU equipment.", "status": "Remove from PoC bill of materials"},
+      {"item": "Opto-isolated control interface", "qty": 1, "estimated_cost_inr": [100, 200], "purpose": "Isolation for a compatible external control signal; does not itself provide speed control.", "status": "Remove from PoC bill of materials"},
+      {"item": "MicroSD module and card", "qty": 1, "estimated_cost_inr": [250, 350], "purpose": "Optional local logging or buffering.", "status": "Remove from PoC bill of materials"},
+      {"item": "DC-DC buck converter", "qty": 1, "estimated_cost_inr": [100, 180], "purpose": "Regulated supply rail where required."},
+      {"item": "Fuse and basic protection components", "qty": 1, "estimated_cost_inr": [100, 150], "purpose": "Low-voltage circuit protection and safe power distribution."}
+    ],
+    "budget": {
+      "estimated_total_inr": [4500, 6630],
+      "budget_cap_inr": 10000,
+      "status": "Indicatively within budget; final cost depends on selected configuration and supplier prices. Recalculate after removing non-PoC items.",
+      "excluded": [
+        "Pump, motor or compressor test equipment",
+        "Test rig or mechanical fixtures",
+        "Breadboard",
+        "Jumper and general connecting wires",
+        "Laptop",
+        "General tools",
+        "Enclosure, connectors and mounting hardware unless separately budgeted"
+      ]
+    },
+    "final_selection_checks": [
+      "Confirm pump rated voltage, normal current, startup/stall current and supply architecture.",
+      "Confirm INA226 shunt and current range are suitable.",
+      "Confirm pressure sensor range, output type, voltage and fluid compatibility.",
+      "Confirm sensor output voltage is safe for the ESP32/ADC.",
+      "Confirm RPM target and safe mounting method.",
+      "Confirm whether a compatible speed controller is available.",
+      "Add a compressed-air-rated meter only if physical compressor monitoring is included in the first implementation."
+    ]
+  },
+  "data_acquisition": {
+    "common_record_schema": ["timestamp", "equipment_id", "equipment_type", "operating_state", "sensor_id", "measurement_name", "value", "unit", "quality_flag", "test_run_id"],
+    "pump_poc_channels": [
+      {"measurement": "vibration_x/y/z", "unit": "g", "source": "ADXL345"},
+      {"measurement": "acoustic_samples", "unit": "digital samples", "source": "INMP441"},
+      {"measurement": "rpm", "unit": "rpm", "source": "Hall-effect sensor"},
+      {"measurement": "surface_temperature", "unit": "degC", "source": "DS18B20"},
+      {"measurement": "dc_voltage_current_power", "unit": "V, A, W", "source": "INA226"},
+      {"measurement": "water_flow_rate_and_volume", "unit": "L/min and L", "source": "YF-S201 pulse output"},
+      {"measurement": "inlet_and_outlet_pressure", "unit": "sensor-specific pressure unit", "source": "Pressure transducer(s)"}
+    ],
+    "sampling": {
+      "approach": "Set sampling rate per sensor bandwidth and diagnostic need. Timestamp and align readings into analysis windows.",
+      "vibration": "Use a sufficiently high sampling rate for the frequency range of interest; slow dashboard refresh is not sufficient for vibration analysis.",
+      "temperature_and_flow": "Use slower rates appropriate to sensor response.",
+      "audio": "Capture short windows as needed and process locally where feasible.",
+      "quality_checks": ["Missing or stale samples", "Out-of-range values", "Sensor disconnection", "Constant or frozen readings", "Timestamp gaps", "Communication dropouts"]
+    }
+  },
+  "firmware": {
+    "platform": "ESP32-S3",
+    "language": "Embedded C/C++",
+    "modules": ["sensor_manager", "vibration_acquisition", "audio_acquisition", "rpm_counter", "temperature_reader", "electrical_measurement", "flow_pulse_counter", "pressure_acquisition", "packet_builder", "communication_manager", "sensor_health_flags", "configuration_manager"],
+    "responsibilities": [
+      "Initialise sensors",
+      "Acquire measurements",
+      "Apply basic filtering and unit conversion",
+      "Timestamp and package data",
+      "Flag invalid readings",
+      "Transmit over Wi-Fi",
+      "Reconnect after communication loss",
+      "Buffer data locally if implemented",
+      "Accept only authorised and bounded configuration or diagnostic commands"
+    ],
+    "safety": ["No mains voltage on ESP32 pins", "Use appropriate isolation and fusing", "Never command unsafe operating conditions", "Use timeouts and safe-state behaviour", "Define abort limits for diagnostic tests"]
+  },
+  "communications": {
+    "initial_topology": "ESP32-S3 sensor node to local laptop backend over Wi-Fi.",
+    "protocols": [
+      {"name": "HTTP/REST", "role": "Simple sensor packet posting and configuration for initial PoC."},
+      {"name": "MQTT", "role": "Optional publish/subscribe messaging for multiple nodes.", "status": "Roadmap"},
+      {"name": "RS485/Modbus RTU", "role": "Optional integration with compatible industrial meters, drives or controllers.", "status": "Roadmap"}
+    ],
+    "requirements": ["Include equipment and node identifiers", "Include timestamps and units", "Handle reconnection", "Validate incoming messages", "Protect control endpoints"]
+  },
+  "backend_and_analytics": {
+    "proposed_stack": {
+      "language": "Python",
+      "processing": ["NumPy", "Pandas"],
+      "machine_learning": ["Scikit-learn"],
+      "database": "SQLite initially",
+      "dashboard": "Streamlit initially",
+      "charts": "Plotly",
+      "api": "HTTP initially; MQTT optional"
+    },
+    "backend_modules": ["Data ingestion and schema validation", "Data quality checks", "Preprocessing and time-window alignment", "Feature extraction", "Equipment-specific baseline manager", "Anomaly detection", "Fault analysis and evidence generation", "Utility analytics", "Alert and acknowledgement manager", "Reporting and export"],
+    "features": {
+      "vibration": ["RMS", "mean", "variance", "peak", "peak-to-peak", "crest factor", "frequency-domain peaks when sampling supports them"],
+      "audio": ["RMS energy", "short-time energy", "frequency-band energy", "spectral features when signal quality supports them"],
+      "process_and_electrical": ["RPM mean and variation", "temperature level and rate of change", "flow mean and variation", "pressure difference", "power/current trends", "energy per unit output"]
+    },
+    "candidate_algorithms": [
+      {"name": "Rule-based thresholds", "role": "Interpretable initial limits and protective alerts."},
+      {"name": "Moving averages and statistical deviation", "role": "Trend tracking and noise-resistant monitoring."},
+      {"name": "Isolation Forest", "role": "Candidate unsupervised anomaly scoring using healthy baseline data."},
+      {"name": "Random Forest", "role": "Optional supervised fault classification if adequate labelled examples are collected."}
+    ],
+    "model_outputs": ["Anomaly score", "Normal/warning/abnormal state", "Probable fault class when validated", "Confidence/evidence strength", "Contributing measurements", "Suggested inspection action"],
+    "false_alarm_controls": ["Persistence across multiple windows", "Operating-state-aware baselines", "Sensor quality checks", "Separate warning and critical levels", "Operator acknowledgement and feedback", "Evaluation on held-out test runs"],
+    "limitations": [
+      "Isolation Forest identifies unusual patterns but does not inherently identify root cause.",
+      "Supervised classification requires representative labelled data.",
+      "Health score is an engineered indicator, not a certified standard.",
+      "Remaining useful life prediction is not promised without longitudinal degradation data and validation."
+    ]
+  },
+  "active_diagnosis": {
+    "workflow": [
+      "Check that the equipment and environment are safe.",
+      "Verify sensor availability and data quality.",
+      "Select the approved equipment-specific diagnostic profile.",
+      "Record a stable pre-test window.",
+      "Apply a bounded operating change using compatible control hardware or a controlled manual operating-point change.",
+      "Record transient and steady-state responses.",
+      "Compare response features with a healthy baseline under comparable conditions.",
+      "Generate a probable abnormality assessment with supporting evidence.",
+      "Return to normal operating state and log the test."
+    ],
+    "pump_response_signals": ["Flow response", "Inlet/outlet pressure response", "Electrical power/current response", "Vibration response", "Acoustic response", "RPM response"],
+    "future_profiles": ["Motor speed/load response where drive and load control exist", "Pump pressure-flow-power response", "Compressor pressure-build and energy response with air-rated instrumentation"],
+    "safety_constraints": ["No unsafe dry-running", "Do not exceed rated pressure/current/temperature/speed", "Define abort limits", "No active testing on production assets without site permission and engineering review"]
+  },
+  "fault_validation": {
+    "initial_pump_conditions": [
+      {"condition": "Healthy operation", "purpose": "Repeated baseline collection."},
+      {"condition": "Blocked/restricted outlet", "purpose": "Observe pressure, flow, power and response changes."},
+      {"condition": "Air ingress/trapped air", "purpose": "Observe flow instability, pressure variation and acoustic/vibration changes."},
+      {"condition": "Dry running", "purpose": "Only a brief protected experiment if permitted by pump specifications and safe test protocol."},
+      {"condition": "Loose mounting", "purpose": "Observe vibration and acoustic response changes."}
+    ],
+    "future_motor_compressor_validation": "Collect equipment-specific healthy and controlled abnormal data on appropriate test setups. Only test fault conditions that can be induced safely and measured reliably.",
+    "experiment_protocol": [
+      "Assign equipment ID and unique test-run ID.",
+      "Record equipment type, sensor positions, configuration and operating conditions.",
+      "Collect repeated healthy runs.",
+      "Introduce one controlled condition at a time where practical.",
+      "Record ground-truth labels and intervention details.",
+      "Repeat runs to measure variability.",
+      "Split training and testing by separate runs, not adjacent samples from the same run.",
+      "Record sensor faults and invalid runs explicitly."
+    ],
+    "evaluation_metrics": [
+      {"metric": "Accuracy", "definition": "Overall correct classifications on a defined labelled test set."},
+      {"metric": "Precision", "definition": "Fraction of predicted fault alerts that are correct."},
+      {"metric": "Recall", "definition": "Fraction of actual labelled fault events detected."},
+      {"metric": "F1 score", "definition": "Harmonic mean of precision and recall."},
+      {"metric": "False alarm rate", "definition": "Rate at which healthy operation is incorrectly flagged."},
+      {"metric": "Detection latency", "definition": "Time from abnormal-condition onset to system alert."},
+      {"metric": "Per-class performance", "definition": "Performance for each tested fault category."},
+      {"metric": "Data availability", "definition": "Fraction of expected valid sensor data received."},
+      {"metric": "Energy per litre", "definition": "Electrical energy consumed per unit of water delivered during the same interval."}
+    ]
+  },
+  "rig_test_plan": {
+    "status": "Planned. No results until the rig has run.",
+    "runs": [
+      {"run_type": "Healthy baseline", "procedure": "Pump at 3 speed levels, repeated over 3 separate sessions", "recorded_signals": "All channels", "label": "Healthy"},
+      {"run_type": "Blocked outlet", "procedure": "Valve partly closed, fixed steps", "recorded_signals": "Flow, outlet pressure, current, power", "label": "Blocked outlet"},
+      {"run_type": "Air in line", "procedure": "Small bleed on suction side", "recorded_signals": "Flow fluctuation, pressure, vibration", "label": "Air in line"},
+      {"run_type": "Dry run", "procedure": "Brief only, with abort limit per pump rating", "recorded_signals": "Current, temperature, vibration", "label": "Dry run"},
+      {"run_type": "Loose mounting", "procedure": "Mounting screws loosened to fixed torque", "recorded_signals": "Vibration", "label": "Loose mounting"},
+      {"run_type": "Low voltage", "procedure": "Supply reduced in steps", "recorded_signals": "Speed, current, flow", "label": "Low voltage"}
+    ],
+    "metrics_to_report": ["Detection rate per fault", "False alarms on held-out healthy runs", "Response time from fault onset to alert"],
+    "results_table_to_fill": {
+      "columns": ["fault", "runs", "detected", "false_alarms_healthy", "median_response_time"],
+      "rows": [
+        {"fault": "Blocked outlet", "runs": "[TO MEASURE]", "detected": "[TO MEASURE]", "false_alarms_healthy": "[TO MEASURE]", "median_response_time": "[TO MEASURE]"},
+        {"fault": "Air in line", "runs": "[TO MEASURE]", "detected": "[TO MEASURE]", "false_alarms_healthy": "[TO MEASURE]", "median_response_time": "[TO MEASURE]"},
+        {"fault": "Dry run", "runs": "[TO MEASURE]", "detected": "[TO MEASURE]", "false_alarms_healthy": "[TO MEASURE]", "median_response_time": "[TO MEASURE]"},
+        {"fault": "Loose mounting", "runs": "[TO MEASURE]", "detected": "[TO MEASURE]", "false_alarms_healthy": "[TO MEASURE]", "median_response_time": "[TO MEASURE]"},
+        {"fault": "Low voltage", "runs": "[TO MEASURE]", "detected": "[TO MEASURE]", "false_alarms_healthy": "[TO MEASURE]", "median_response_time": "[TO MEASURE]"}
+      ]
+    },
+    "rule": "If a fault is not detected, report it as missed. Do not drop it from the table."
+  },
+  "cwru_benchmark": {
+    "source": "Case Western Reserve University Bearing Data Center",
+    "verification_status": "File names are from memory and must be confirmed on the official site [TO VERIFY]",
+    "conditions": "Drive-end data at 12 kHz, 0 hp load unless stated",
+    "files": [
+      {"file": "97.mat", "condition": "Normal baseline", "role": "Healthy training data"},
+      {"file": "98.mat, 99.mat, 100.mat", "condition": "Normal baseline at other loads", "role": "Load robustness test"},
+      {"file": "105.mat", "condition": "Inner race fault, 0.007 in", "role": "Fault test data"},
+      {"file": "118.mat", "condition": "Ball fault, 0.007 in", "role": "Fault test data"},
+      {"file": "130.mat", "condition": "Outer race fault, 0.007 in, centred", "role": "Fault test data"}
+    ],
+    "rules": [
+      "Train Isolation Forest on healthy files only",
+      "Test on separate files, never on the same recording",
+      "Use the same features as the pump: RMS, kurtosis, peak, FFT band energy",
+      "Report these results separately from the rig results"
+    ],
+    "claim": "The bearing-fault method works on a public benchmark. This does not show that the system works on pumps."
+  },
+  "dashboard": {
+    "initial_technology": "Streamlit on a local laptop",
+    "design_goals": ["Operator-friendly", "Condition and utility data together", "Actionable alert prioritisation", "Live and historical views", "Evidence behind every fault assessment"],
+    "pages_committed_poc": [
+      {"name": "1. Overview", "features": ["Healthy, warning and critical counts", "Active alerts", "Recent abnormal events"]},
+      {"name": "2. Live monitoring", "features": ["Live sensor cards", "Time-series charts", "Sensor status and data quality", "Selectable time window"]},
+      {"name": "3. Pump detail", "features": ["Health score", "Baseline comparison", "Daily health-score trend", "Contributing signals for each alert", "Suggested inspection checklist", "Speed-step test results"]},
+      {"name": "4. Utility", "features": ["Electricity power and energy", "Water flow and volume", "Energy per litre pumped"]},
+      {"name": "5. Alerts and history", "features": ["Alert log with timestamp, severity and evidence", "Acknowledge status", "Fault experiment history"]}
+    ],
+    "moved_to_roadmap": ["Active diagnosis page", "Reports and evaluation export", "Equipment configuration page (pump profile kept in a config file)", "Maintenance workflow beyond acknowledge"],
+    "example_alert": {
+      "asset_id": "PUMP-01",
+      "severity": "warning",
+      "title": "Abnormal vibration and reduced flow",
+      "evidence": ["Vibration RMS higher than selected healthy baseline", "Flow lower than comparable baseline", "Electrical power trend changed in the same interval"],
+      "possible_causes": ["Hydraulic restriction", "Mechanical or mounting abnormality"],
+      "suggested_action": "Inspect hydraulic path and pump mounting; verify before maintenance intervention.",
+      "note": "Illustrative only. Actual alert values and cause ranking must be produced from validated measurements."
+    }
+  },
+  "utility_intelligence": {
+    "electricity": {
+      "measurements": ["Voltage", "Current", "Power", "Accumulated energy", "Energy trend"],
+      "units": ["V", "A", "W", "kWh"],
+      "note": "Use a measurement module appropriate to the actual AC or DC supply."
+    },
+    "water": {
+      "measurements": ["Flow rate", "Accumulated volume", "Inlet pressure", "Outlet pressure", "Energy per litre"],
+      "units": ["L/min", "L", "pressure unit", "Wh/L or kWh/m3"],
+      "note": "In a closed-loop setup, distinguish recirculated flow from fresh-water consumption. Recirculation alone does not prove water savings."
+    },
+    "compressed_air": {
+      "measurements": ["Air flow/consumption", "Pressure", "Consumption trends", "Unusual usage alerts"],
+      "units": ["L/min or Nm3/h as supported by meter", "bar", "Nm3"],
+      "note": "Requires a suitable compressed-air-rated meter or validated recorded data. Future module, not part of the first pump PoC.",
+      "status": "Roadmap"
+    },
+    "derived_metrics": [
+      {"name": "Hydraulic output power", "method": "Pressure difference multiplied by volumetric flow, using consistent SI units.", "applicability": "Pump profile when pressure and flow are measured."},
+      {"name": "Pump efficiency estimate", "method": "Hydraulic output power divided by electrical input power, with unit conversion and documented measurement assumptions.", "applicability": "Pump profile."},
+      {"name": "Energy per litre", "method": "Electrical energy consumed divided by water volume delivered over the same interval.", "applicability": "Pump profile."},
+      {"name": "Utility intensity", "method": "Utility consumed per defined production or process output.", "applicability": "Future profiles where output data exists."}
+    ],
+    "analytics": ["Trend consumption over time", "Compare similar operating periods", "Flag unusual consumption against comparable baselines", "Relate condition alerts to power, flow, pressure or air usage", "Do not claim savings until measured"]
+  },
+  "database": {
+    "initial_database": "SQLite",
+    "tables": [
+      {"name": "equipment", "fields": ["equipment_id", "name", "equipment_type", "location", "profile_id", "status", "created_at"]},
+      {"name": "sensor_registry", "fields": ["sensor_id", "equipment_id", "sensor_type", "measurement_name", "unit", "calibration_metadata", "status"]},
+      {"name": "sensor_readings", "fields": ["reading_id", "timestamp", "equipment_id", "sensor_id", "measurement_name", "value", "unit", "quality_flag", "test_run_id"]},
+      {"name": "operating_profiles", "fields": ["profile_id", "equipment_type", "operating_state", "load_context", "baseline_version", "configuration"]},
+      {"name": "diagnostic_runs", "fields": ["test_run_id", "equipment_id", "test_type", "start_time", "end_time", "operator", "test_conditions", "ground_truth_label"]},
+      {"name": "anomaly_events", "fields": ["event_id", "equipment_id", "timestamp", "severity", "anomaly_score", "probable_class", "evidence", "status"]},
+      {"name": "utility_readings", "fields": ["utility_reading_id", "equipment_id", "timestamp", "utility_type", "value", "unit", "source"]},
+      {"name": "maintenance_logs", "fields": ["maintenance_id", "equipment_id", "event_id", "timestamp", "action", "notes", "resolution_status"]}
+    ],
+    "production_note": "A production deployment would additionally need authentication, authorisation, backups, retention policies, cybersecurity controls and audit logs.",
+    "status": "Eight tables are the full design. The PoC can start with the first four plus sensor_readings."
+  },
+  "development_plan": [
+    {"phase": 1, "name": "Requirements and electrical design", "tasks": ["Confirm pump ratings and supply", "Confirm sensor output/range/interface", "Finalise grounding, isolation and protection", "Choose test variables"], "deliverable": "Approved PoC architecture and final bill of materials"},
+    {"phase": 2, "name": "Hardware integration", "tasks": ["Set up ESP32-S3", "Test sensors individually", "Verify against reference instruments where possible", "Check noise, mounting and sensor placement"], "deliverable": "Working sensor node"},
+    {"phase": 3, "name": "Firmware and communications", "tasks": ["Implement acquisition", "Add timestamps, units and quality flags", "Transmit over Wi-Fi", "Handle reconnection and optional buffering"], "deliverable": "Reliable data stream to laptop"},
+    {"phase": 4, "name": "Healthy baseline", "tasks": ["Collect repeated healthy runs", "Record operating conditions", "Calculate features", "Create equipment-specific baselines"], "deliverable": "Healthy reference dataset"},
+    {"phase": 5, "name": "Fault experiments", "tasks": ["Define safe test protocol", "Collect repeated controlled fault runs", "Label ground truth", "Document invalid runs"], "deliverable": "Labelled experimental dataset"},
+    {"phase": 6, "name": "Analytics", "tasks": ["Implement threshold/statistical baseline", "Extract signal features", "Evaluate Isolation Forest if suitable", "Train supervised classifier only if data supports it", "Add false-alarm controls"], "deliverable": "Evaluated anomaly/fault-analysis pipeline"},
+    {"phase": 7, "name": "Active diagnosis", "tasks": ["Verify compatible controller", "Set safe test profiles and abort limits", "Collect healthy response fingerprints", "Compare responses"], "deliverable": "Response-based test workflow or documented manual operating-point workflow"},
+    {"phase": 8, "name": "Utility analytics", "tasks": ["Integrate DC electrical and water readings", "Calculate energy per litre and hydraulic indicators", "Add compressed-air data source only when available", "Correlate condition and utility trends"], "deliverable": "Utility intelligence module"},
+    {"phase": 9, "name": "Dashboard", "tasks": ["Build overview and live monitoring pages (five dashboard pages in total)", "Build pump detail page, including speed-step test results", "Build utility and alerts and history pages"], "deliverable": "Operator-facing dashboard"},
+    {"phase": 10, "name": "Validation and demo", "tasks": ["Test held-out runs", "Calculate metrics", "Document limitations", "Demonstrate healthy and fault states", "Present measured utility indicators"], "deliverable": "Working PoC, evaluation report and final demo"}
+  ],
+  "final_demo": [
+    "Register the pump as one asset in EchoPM.",
+    "Start healthy operation and show sensor data arriving.",
+    "Display its baseline and health indicator.",
+    "Introduce one safe controlled fault.",
+    "Show relevant sensor changes.",
+    "Display anomaly alert and supporting evidence.",
+    "Run active response test if compatible control exists, otherwise compare manually controlled operating points.",
+    "Show electrical and water utility impact, including energy per litre where measurements allow.",
+    "Show suggested inspection action.",
+    "Present validation results, false alarms and detection latency."
+  ],
+  "team_workstreams": [
+    {"area": "Hardware and instrumentation", "tasks": ["Sensor selection and wiring", "Power/protection design", "Calibration and placement", "Test setup integration"]},
+    {"area": "Firmware and communication", "tasks": ["ESP32 drivers", "Sampling and timestamps", "Wi-Fi communication", "Data integrity and device status"]},
+    {"area": "Backend and AI/ML", "tasks": ["Data ingestion/storage", "Preprocessing/features", "Baselines and anomaly detection", "Fault analysis and evaluation"]},
+    {"area": "Dashboard and integration", "tasks": ["Dashboard pages", "Alerts and maintenance workflow", "Utility analytics", "System integration and demo"]}
+  ],
+  "safety_and_risks": {
+    "constraints": [
+      "Use sensors, tubing and fittings rated for the operating environment.",
+      "Never connect mains voltage directly to ESP32 pins.",
+      "Use suitable fuses, isolation, enclosures and strain relief.",
+      "Do not exceed equipment pressure, current, temperature or speed ratings.",
+      "Dry-running tests must be brief, supervised and permitted by equipment specifications.",
+      "Guard and secure rotating components.",
+      "Use pressure-rated hydraulic fittings and appropriate relief protection.",
+      "Do not modify production machinery without site permission and competent supervision.",
+      "Protect any network-connected control interface."
+    ],
+    "risks_and_mitigations": [
+      {"risk": "Sensor noise or poor mounting", "mitigation": "Standardise mounting, repeat runs and inspect signal quality."},
+      {"risk": "Insufficient labelled fault data", "mitigation": "Prioritise repeatable experiments and use anomaly detection initially."},
+      {"risk": "False alarms under changing load/speed", "mitigation": "Use operating-condition-aware baselines and persistence rules."},
+      {"risk": "No compatible speed controller", "mitigation": "Use manual operating-point tests; do not claim automatic actuation."},
+      {"risk": "Pressure sensor mismatch", "mitigation": "Verify range, output, supply and fluid compatibility before purchase."},
+      {"risk": "Electrical hazards", "mitigation": "Keep PoC low-voltage DC where possible and use qualified supervision for AC."},
+      {"risk": "No compressed-air meter in initial budget", "mitigation": "Treat live air measurement as an extension or use clearly labelled recorded data."}
+    ]
+  },
+  "deliverables": [
+    "Multi-equipment platform architecture",
+    "Final PoC bill of materials",
+    "Wiring and interface documentation",
+    "ESP32-S3 firmware",
+    "Sensor acquisition pipeline",
+    "Healthy baseline dataset",
+    "Controlled fault dataset",
+    "Anomaly detection and fault-analysis software",
+    "Active diagnosis workflow where safely supported",
+    "Electricity and water utility analytics",
+    "Compressed-air data integration design or later-stage interface",
+    "Operator dashboard",
+    "Alerts and maintenance recommendations",
+    "Validation metrics and experiment report",
+    "Final demonstration"
+  ],
+  "success_criteria": [
+    "Reliable acquisition of selected measurements.",
+    "Correct association of readings with equipment and operating profiles.",
+    "Demonstrated distinction between healthy and selected controlled abnormal conditions.",
+    "Measured and reported false alarms and detection latency.",
+    "Explainable alerts with supporting evidence.",
+    "Utility metrics calculated with documented assumptions.",
+    "Dashboard links equipment condition and utility information.",
+    "Implemented PoC features are clearly separated from future platform extensions."
+  ],
+  "future_extensions": [
+    "Physical motor and compressor sensor nodes.",
+    "Compressed-air metering and leakage-pattern analysis.",
+    "Multi-equipment and multi-site deployment.",
+    "Industrial protocol integration.",
+    "Role-based access and maintenance work-order integration.",
+    "Cloud or edge-cloud deployment.",
+    "Long-term degradation modelling.",
+    "Remaining useful life estimation only after suitable longitudinal degradation data and validation."
+  ],
+  "target_user": {
+    "primary": "Maintenance lead or plant engineer at a small or medium manufacturing unit that runs several water-circulation pumps (for example a dyeing, food-processing or cooling-water line).",
+    "operator": "Shift operator who receives the alert and follows the checklist.",
+    "validation_step": "[TO MEASURE] Interview at least two such users before submission. Record their current servicing schedule, last unplanned stoppage and what they would pay. Quote only what they actually said, with permission. Do not name a location or company unless confirmed."
+  },
+  "comparison_with_existing_solutions": {
+    "purpose": "Show where EchoPM differs, not claim it is better overall.",
+    "criteria": [
+      {"criterion": "Target customer", "echopm_poc": "Small and medium plants", "established_product": "Often large plants [TO VERIFY]", "basic_threshold_monitor": "Varies [TO VERIFY]"},
+      {"criterion": "Equipment health score", "echopm_poc": "Yes (0 to 100)", "established_product": "[TO VERIFY]", "basic_threshold_monitor": "[TO VERIFY]"},
+      {"criterion": "Explains likely cause", "echopm_poc": "Names abnormal readings, suggests checklist", "established_product": "[TO VERIFY]", "basic_threshold_monitor": "[TO VERIFY]"},
+      {"criterion": "Shows electricity and water together", "echopm_poc": "Yes, energy per litre", "established_product": "[TO VERIFY]", "basic_threshold_monitor": "[TO VERIFY]"},
+      {"criterion": "Hardware cost for one machine", "echopm_poc": "Under Rs 5,000 indicative [TO VERIFY with suppliers]", "established_product": "[TO VERIFY]", "basic_threshold_monitor": "[TO VERIFY]"},
+      {"criterion": "Open to customisation", "echopm_poc": "Yes", "established_product": "[TO VERIFY]", "basic_threshold_monitor": "[TO VERIFY]"}
+    ],
+    "rule": "Fill the comparison only from current public vendor pages or a quote. Remove any row that cannot be verified. Do not state prices or features from memory."
+  },
+  "limitations": [
+    "Single small pump, artificial faults, short sessions.",
+    "Healthy baseline is per machine; the trained model does not transfer to other machines.",
+    "Faults that do not change measured signals may be missed.",
+    "Compressed air is future work.",
+    "Health score is an engineered indicator, not a certified standard.",
+    "Speed-step test depends on a PWM driver; without one, a manual operating-point change is used."
+  ],
+  "not_yet_done_and_why": [
+    "No rig results: the rig test is planned, so the results table is blank. Filling it with numbers now would be invented data, which the form and our own rules rule out.",
+    "No interviews: the target user is a proposed profile. Talk to at least two people in that role before submitting, and quote only what they actually said.",
+    "No competitor prices or features: current vendor details could not be checked, so the Check cells need verifying on each vendor's site."
+  ],
+  "before_you_submit": [
+    "Confirm the CWRU file names on the official CWRU site.",
+    "Complete the rig test and the interviews, or remove any claim that depends on them.",
+    "Keep the technical pitch consistent with the abstract, which has already been submitted."
+  ],
+  "open_decisions_before_build": [
+    "Confirm exact 12 V DC pump model, rated current and power supply.",
+    "Confirm availability of compatible speed controller/driver.",
+    "Confirm pressure transducer model and signal output.",
+    "Decide whether to omit PZEM-004T from the initial DC-only pump procurement.",
+    "Decide whether live compressed-air measurement is in the first prototype or a future module.",
+    "Confirm laptop environment and local dashboard setup.",
+    "Confirm team size and assign workstreams.",
+    "Finalise sampling rates after sensor bandwidth and ESP32 capacity tests."
+  ]
+}

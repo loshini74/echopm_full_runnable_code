@@ -23,6 +23,9 @@ Complete, runnable end-to-end software package featuring:
    ```bash
    streamlit run frontend/dashboard.py
    ```
+   The dashboard connects to `http://localhost:5001/api/v1` by default. Set `ECHOPM_API_BASE_URL` to override it, and set the same `ECHOPM_API_KEY` in both processes when API-key protection is enabled.
+
+The ESP32 and backend use the MQTT broker configured in their source. The node publishes telemetry to `factory/line1/machine01/telemetry`; the dashboard's PWM Probe control sends `PWM_PROBE` to `factory/line1/machine01/command`. The probe requires an active broker connection.
 
 ## Public Deployment (Render)
 

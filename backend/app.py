@@ -377,6 +377,7 @@ def on_mqtt_message(client, userdata, msg):
     except Exception as e:
         print(f"MQTT parse error: {e}")
 
+mqtt_client = None
 try:
     mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     mqtt_client.on_connect = on_mqtt_connect
@@ -426,6 +427,15 @@ def update_control():
         pkt = generate_simulated_packet(SYSTEM_STATE["active_sim_fault"], SYSTEM_STATE["phase_mode"])
         ingest_reading(pkt)
     if body.get("trigger_pwm_probe"):
+        if mqtt_client is None or not mqtt_client.is_connected():
+            return jsonify({"error": "MQTT broker is unavailable; PWM probe was not sent"}), 503
+        publish_result = mqtt_client.publish(
+            "factory/line1/machine01/command",
+            "PWM_PROBE",
+            qos=1
+        )
+        if publish_result.rc != mqtt.MQTT_ERR_SUCCESS:
+            return jsonify({"error": "MQTT command publish failed; PWM probe was not sent"}), 503
         SYSTEM_STATE["pwm_probing_active"] = True
     if body.get("save_verified_window"):
         conn = sqlite3.connect(DB_PATH)
